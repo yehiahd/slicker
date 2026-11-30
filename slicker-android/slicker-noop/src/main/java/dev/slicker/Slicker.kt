@@ -56,4 +56,31 @@ object Slicker {
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
     fun removeAction(name: String) = Unit
+
+    @JvmStatic
+    @JvmOverloads
+    @Suppress("UNUSED_PARAMETER")
+    fun environment(
+        name: String,
+        default: String,
+        options: Map<String, String> = emptyMap(),
+        description: String? = null,
+    ): String = default
+
+    @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
+    fun onEnvironmentChanged(listener: (name: String) -> Unit) = Unit
+
+    @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
+    fun logPush(remoteMessage: Any) = Unit
+
+    @JvmStatic
+    @JvmOverloads
+    @Suppress("UNUSED_PARAMETER")
+    fun logPush(data: Map<String, String>, title: String? = null, body: String? = null, source: String = "Push") = Unit
+
+    @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
+    fun onTestPush(handler: (data: Map<String, String>, title: String?, body: String?) -> Unit) = Unit
 }

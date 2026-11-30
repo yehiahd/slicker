@@ -37,15 +37,24 @@ class PreferencesPlugin(
             val name = p.getString("sharedPreferencesName")
             val prefs = prefs(name)
             val key = p.getString("preferenceName")
-            val current = prefs.all[key] ?: error("Preference $key not found in $name")
             val raw = p.get("preferenceValue")
+            // An existing key keeps its type; a new key (added from the desktop) says which type it is.
+            val type = when (val current = prefs.all[key]) {
+                null -> p.optString("preferenceType").ifEmpty { error("Preference $key not found in $name") }
+                is Boolean -> "boolean"
+                is Int -> "int"
+                is Long -> "long"
+                is Float -> "float"
+                is Set<*> -> "stringSet"
+                else -> "string"
+            }
             prefs.edit().apply {
-                when (current) {
-                    is Boolean -> putBoolean(key, raw.toString().toBooleanStrict())
-                    is Int -> putInt(key, raw.toString().toInt())
-                    is Long -> putLong(key, raw.toString().toLong())
-                    is Float -> putFloat(key, raw.toString().toFloat())
-                    is Set<*> -> putStringSet(key, toStringSet(raw))
+                when (type) {
+                    "boolean" -> putBoolean(key, raw.toString().toBooleanStrict())
+                    "int" -> putInt(key, raw.toString().toInt())
+                    "long" -> putLong(key, raw.toString().toLong())
+                    "float" -> putFloat(key, raw.toString().toFloat())
+                    "stringSet" -> putStringSet(key, toStringSet(raw))
                     else -> putString(key, raw.toString())
                 }
             }.commit()

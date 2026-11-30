@@ -24,10 +24,24 @@ class SlickerInterceptor(
         val id = UUID.randomUUID().toString()
         plugin.send("newRequest", requestJson(id, request))
 
+        val conditions = plugin.conditions.takeIf { it.active && it.appliesTo(request) }
+        if (conditions != null) {
+            val failure = try {
+                conditions.before(request)
+            } catch (e: Exception) {
+                plugin.send("newResponse", failureJson(id, e))
+                throw e
+            }
+            if (failure != null) {
+                plugin.send("newResponse", responseJson(id, failure, isMock = true))
+                return failure
+            }
+        }
+
         plugin.mocks.firstOrNull { it.matches(request) }?.let { mock ->
             val response = mockResponse(request, mock)
             plugin.send("newResponse", responseJson(id, response, isMock = true))
-            return response
+            return conditions?.throttle(response) ?: response
         }
 
         val response = try {
@@ -37,7 +51,7 @@ class SlickerInterceptor(
             throw e
         }
         plugin.send("newResponse", responseJson(id, response))
-        return response
+        return conditions?.throttle(response) ?: response
     }
 
     private fun requestJson(id: String, request: Request): JSONObject {

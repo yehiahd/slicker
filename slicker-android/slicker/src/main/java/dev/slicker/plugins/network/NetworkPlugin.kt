@@ -22,11 +22,19 @@ class NetworkPlugin(private val bufferSize: Int = 500) : SlickerPlugin {
     internal var mocks: List<MockRoute> = emptyList()
         private set
 
+    @Volatile
+    internal var conditions = NetworkConditions()
+        private set
+
     @Synchronized
     override fun onConnect(connection: SlickerConnection) {
         this.connection = connection
         connection.receive("mockResponses") { params, responder ->
             mocks = MockRoute.parseAll(params.optJSONArray("routes") ?: JSONArray())
+            responder.success()
+        }
+        connection.receive("setConditions") { params, responder ->
+            conditions = NetworkConditions.parse(params)
             responder.success()
         }
         while (buffer.isNotEmpty()) {
@@ -40,6 +48,7 @@ class NetworkPlugin(private val bufferSize: Int = 500) : SlickerPlugin {
         connection = null
         // Without the desktop there is no way to turn mocks off, so drop them.
         mocks = emptyList()
+        conditions = NetworkConditions()
     }
 
     @Synchronized

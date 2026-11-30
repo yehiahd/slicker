@@ -52,6 +52,28 @@ class SlickerClient(
         if (running) return
         running = true
         executor.execute { connect() }
+        startWatchdog()
+    }
+
+    /**
+     * Every message and reconnect runs on the single "slicker" thread. If a plugin ever blocks it,
+     * the desktop stops getting answers; log where it is stuck so it can be fixed.
+     */
+    private fun startWatchdog() {
+        Thread({
+            var workerThread: Thread? = null
+            executor.execute { workerThread = Thread.currentThread() }
+            while (running) {
+                val done = java.util.concurrent.CountDownLatch(1)
+                executor.execute { done.countDown() }
+                if (!done.await(5, TimeUnit.SECONDS)) {
+                    val stack = workerThread?.stackTrace?.joinToString("\n  at ") ?: "?"
+                    Log.w(TAG, "Slicker thread is blocked:\n  at $stack")
+                    done.await()
+                }
+                Thread.sleep(5_000)
+            }
+        }, "slicker-watchdog").apply { isDaemon = true }.start()
     }
 
     fun stop() {

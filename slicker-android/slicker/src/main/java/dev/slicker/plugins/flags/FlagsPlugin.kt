@@ -23,6 +23,9 @@ class FlagsPlugin : SlickerPlugin {
     private val flags = LinkedHashMap<String, Flag>()
     private val overrides = LinkedHashMap<String, Any>()
     private val listeners = mutableListOf<(String) -> Unit>()
+
+    /** Flags overridden from the desktop (for Overview). */
+    internal fun overriddenKeys(): List<String> = synchronized(this) { overrides.keys.toList() }
     private var file: File? = null
     private var connection: SlickerConnection? = null
     private val main = Handler(Looper.getMainLooper())

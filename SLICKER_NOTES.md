@@ -43,7 +43,7 @@ Query: `os=Android&device=<model - release - API n>&device_id=<id>&app=<label>&a
   `setSharedPreference {sharedPreferencesName,preferenceName,preferenceValue}`,
   `deleteSharedPreference`; event `sharedPreferencesChange {preferences,name,deleted,time,value}`.
 
-Sources: android/.../NetworkFlipperPlugin.java, DatabasesManager.java, SharedPreferencesFlipperPlugin.java,
+Sources (in the original Flipper repo): android/.../NetworkFlipperPlugin.java, DatabasesManager.java, SharedPreferencesFlipperPlugin.java,
 desktop/flipper-server/src/app-connectivity/*, xplat/Flipper/FlipperConnectionManagerImpl.cpp.
 
 ## Android client (slicker-android/) — setup guide: slicker-android/README.md

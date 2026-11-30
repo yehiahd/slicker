@@ -1,10 +1,21 @@
 package dev.slicker
 
 import android.content.Context
+import android.app.Application
+import dev.slicker.core.ActivityTracker
 import dev.slicker.core.SlickerClient
+import dev.slicker.plugins.performance.PerformancePlugin
+import dev.slicker.plugins.startup.StartupPlugin
+import dev.slicker.plugins.environments.EnvironmentsPlugin
+import dev.slicker.plugins.storage.StoragePlugin
+import dev.slicker.plugins.notifications.NotificationsPlugin
+import dev.slicker.plugins.location.LocationPlugin
+import dev.slicker.plugins.battery.BatteryPlugin
+import dev.slicker.plugins.dependencies.DependenciesPlugin
 import dev.slicker.plugins.actions.ActionsPlugin
 import dev.slicker.plugins.analytics.AnalyticsPlugin
 import dev.slicker.plugins.flags.FlagsPlugin
+import dev.slicker.plugins.layout.LayoutInspectorPlugin
 import dev.slicker.plugins.websockets.SlickerWebSocketFactory
 import dev.slicker.plugins.websockets.WebSocketsPlugin
 import dev.slicker.plugins.databases.DatabasesPlugin
@@ -12,6 +23,10 @@ import dev.slicker.plugins.network.SlickerInterceptor
 import dev.slicker.plugins.network.NetworkPlugin
 import dev.slicker.plugins.preferences.PreferencesPlugin
 import android.os.Bundle
+import dev.slicker.plugins.deeplinks.DeepLinksPlugin
+import dev.slicker.plugins.device.DeviceSettingsPlugin
+import dev.slicker.plugins.overview.OverviewPlugin
+import dev.slicker.plugins.permissions.PermissionsPlugin
 import okhttp3.Interceptor
 import okhttp3.WebSocket
 
@@ -26,6 +41,8 @@ object Slicker {
     private val flagsPlugin = FlagsPlugin()
     private val actionsPlugin = ActionsPlugin()
     private val webSocketsPlugin = WebSocketsPlugin()
+    private var environmentsPlugin: EnvironmentsPlugin? = null
+    private var notificationsPlugin: NotificationsPlugin? = null
 
     @Volatile internal var client: SlickerClient? = null
         private set
@@ -33,6 +50,7 @@ object Slicker {
     @Synchronized
     fun start(context: Context, config: SlickerConfig = SlickerConfig()) {
         if (client != null || !SlickerClient.isDebuggable(context)) return
+        ActivityTracker.install(context.applicationContext as Application)
         client = SlickerClient(context, config).apply {
             addPlugin(networkPlugin)
             addPlugin(analyticsPlugin)
@@ -42,6 +60,27 @@ object Slicker {
             addPlugin(webSocketsPlugin)
             addPlugin(DatabasesPlugin(context))
             addPlugin(PreferencesPlugin(context, config.preferenceFiles))
+            addPlugin(LayoutInspectorPlugin(context))
+            addPlugin(PerformancePlugin(config.strictMode))
+            val startup = StartupPlugin(context).also(::addPlugin)
+            val environments = EnvironmentsPlugin(context).also { environmentsPlugin = it }
+            addPlugin(environments)
+            addPlugin(StoragePlugin(context))
+            addPlugin(NotificationsPlugin(context).also { notificationsPlugin = it })
+            val location = LocationPlugin(context).also(::addPlugin)
+            val battery = BatteryPlugin(context).also(::addPlugin)
+            addPlugin(DependenciesPlugin(context))
+            addPlugin(DeviceSettingsPlugin(context))
+            addPlugin(DeepLinksPlugin(context))
+            addPlugin(PermissionsPlugin(context))
+            addPlugin(
+                OverviewPlugin(
+                    context,
+                    simulations = { simulations(location, environments, battery) },
+                    lastLaunch = startup::lastLaunch,
+                    lastExit = startup::lastExit,
+                ),
+            )
             leaksPlugin(context)?.let(::addPlugin)
             start()
         }
@@ -158,7 +197,113 @@ object Slicker {
     @JvmStatic
     fun removeAction(name: String) = actionsPlugin.remove(name)
 
+    /**
+     * Declares a setting the desktop Environments plugin can switch, such as your API base URL, and
+     * returns its current value: [default] until another value is picked on the desktop. [options]
+     * maps labels to values ("Staging" to "https://staging.example.com"); any custom value can be
+     * typed too. The choice is saved on the device; restart the app from the desktop to apply it
+     * everywhere, or listen with [onEnvironmentChanged].
+     *
+     * ```
+     * val baseUrl = Slicker.environment(
+     *     "API",
+     *     default = "https://api.example.com",
+     *     options = mapOf("Production" to "https://api.example.com", "Staging" to "https://staging.example.com"),
+     * )
+     * ```
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun environment(
+        name: String,
+        default: String,
+        options: Map<String, String> = emptyMap(),
+        description: String? = null,
+    ): String = environmentsPlugin?.read(name, default, options, description) ?: default
+
+    /** Called on the main thread with the environment's name when it is changed from the desktop. */
+    @JvmStatic
+    fun onEnvironmentChanged(listener: (name: String) -> Unit) {
+        environmentsPlugin?.addListener(listener)
+    }
+
+    /**
+     * Shows a push message in the desktop Notifications plugin. Call it first thing in your
+     * FirebaseMessagingService.onMessageReceived with the RemoteMessage (read by reflection, so
+     * Slicker has no Firebase dependency).
+     *
+     * ```
+     * override fun onMessageReceived(message: RemoteMessage) {
+     *     Slicker.logPush(message)
+     *     ...
+     * }
+     * ```
+     */
+    @JvmStatic
+    fun logPush(remoteMessage: Any) {
+        notificationsPlugin?.logRemoteMessage(remoteMessage)
+    }
+
+    /** Same as [logPush] for pushes from other providers: the data payload plus optional title and body. */
+    @JvmStatic
+    @JvmOverloads
+    fun logPush(data: Map<String, String>, title: String? = null, body: String? = null, source: String = "Push") {
+        notificationsPlugin?.logPush(source, null, data, title, body, null)
+    }
+
+    /**
+     * Lets the desktop Notifications plugin send test pushes into your app. [handler] runs on the main
+     * thread with the data payload, title and body; handle them the way you handle a real push.
+     *
+     * ```
+     * Slicker.onTestPush { data, title, body -> pushHandler.handle(data, title, body) }
+     * ```
+     */
+    @JvmStatic
+    fun onTestPush(handler: (data: Map<String, String>, title: String?, body: String?) -> Unit) {
+        notificationsPlugin?.testPushHandler = handler
+    }
+
     /** LeakCanary is optional: apps can exclude it, so only touch it when it's on the classpath. */
+    /** What currently makes the app see a fake world, for the Overview page. */
+    private fun simulations(
+        location: LocationPlugin,
+        environments: EnvironmentsPlugin,
+        battery: BatteryPlugin,
+    ): List<OverviewPlugin.Simulation> = buildList {
+        location.fakeLocation()?.let {
+            add(OverviewPlugin.Simulation("Location", "Fake location", "%.4f, %.4f".format(it.latitude, it.longitude)))
+        }
+        val conditions = networkPlugin.conditions
+        if (conditions.active) {
+            val parts = listOfNotNull(
+                "offline".takeIf { conditions.offline },
+                conditions.latencyMs.takeIf { it > 0 }?.let { "+$it ms" },
+                conditions.bandwidthKbps.takeIf { it > 0 }?.let { "$it KB/s" },
+                conditions.failurePercent.takeIf { it > 0 }?.let { "$it% fail" },
+            )
+            add(OverviewPlugin.Simulation("Network", "Network conditions", parts.joinToString(", ")))
+        }
+        networkPlugin.mocks.size.takeIf { it > 0 }?.let {
+            add(OverviewPlugin.Simulation("Network", "Mocked responses", "$it route(s)"))
+        }
+        flagsPlugin.overriddenKeys().takeIf { it.isNotEmpty() }?.let {
+            add(OverviewPlugin.Simulation("Flags", "Feature flag overrides", it.joinToString(", ")))
+        }
+        environments.overridden().takeIf { it.isNotEmpty() }?.let {
+            add(OverviewPlugin.Simulation("Environments", "Environments changed", it.entries.joinToString(", ") { (k, v) -> "$k = $v" }))
+        }
+        runCatching { battery.state() }.getOrNull()?.let { s ->
+            val parts = listOfNotNull(
+                "Doze".takeIf { s.optBoolean("deviceIdle") },
+                "power save".takeIf { s.optBoolean("powerSaveMode") },
+                "background restricted".takeIf { s.optBoolean("backgroundRestricted") },
+                s.optString("standbyBucket").takeIf { it == "rare" || it == "restricted" }?.let { "bucket $it" },
+            )
+            if (parts.isNotEmpty()) add(OverviewPlugin.Simulation("Battery", "Battery & background", parts.joinToString(", ")))
+        }
+    }
+
     private fun leaksPlugin(context: Context): dev.slicker.plugins.leaks.LeaksPlugin? = runCatching {
         Class.forName("leakcanary.LeakCanary")
         dev.slicker.plugins.leaks.LeaksPlugin(context).apply { install() }

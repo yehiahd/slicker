@@ -5,7 +5,7 @@ plugins {
 
 // On JitPack, GROUP (com.github.<user>) and VERSION (the git tag) are set by the build.
 group = System.getenv("GROUP") ?: "dev.slicker"
-version = System.getenv("VERSION") ?: "0.1.0"
+version = System.getenv("VERSION") ?: "0.2.0"
 
 android {
     namespace = "dev.slicker.noop"
