@@ -36,18 +36,6 @@ there is no certificate setup.
 [Releases](https://github.com/yehiahd/slicker/releases) page; see the
 [main README](../README.md#quick-start) for install steps.
 
-**From source:** requirements are macOS/Linux, `adb` on your PATH (Android SDK platform-tools), and
-Node or `npx` (the script fetches Node 20 automatically; Flipper's dependencies do not run on Node 22+).
-
-```bash
-./scripts/slicker-desktop.sh
-```
-
-- First run builds the desktop (a few minutes) and installs it to `~/.slicker/server`.
-- Later runs start in a couple of seconds.
-- Opens **http://localhost:52342** in your browser (the source build has no native window; use the DMG app for that).
-- After changing desktop code, rebuild with `./scripts/slicker-desktop.sh --rebuild`.
-
 The desktop detects every adb device/emulator and runs `adb reverse tcp:8333 tcp:8333` on it, so the app
 can reach it at `localhost:8333`. No manual adb step is needed.
 
@@ -217,6 +205,5 @@ slicker-android/
   slicker/        library: client + Network/Databases/Preferences plugins
   slicker-noop/   release no-op with the same API
   sample/              demo app (seeded DB + prefs, GET/POST buttons)
-scripts/slicker-desktop.sh   build + start the desktop
 SLICKER_NOTES.md                     protocol notes
 ```

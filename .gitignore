@@ -28,3 +28,7 @@ build/
 
 # Local brand notes (not published)
 BRAND.md
+
+# Desktop app source and build scripts (kept local; ship DMGs via Releases only)
+desktop/
+scripts/

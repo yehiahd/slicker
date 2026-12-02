@@ -881,18 +881,8 @@ More detail, configuration options and a local build of the library:
 
 ## Building from source
 
-**Desktop, run from source** (needs Node or `npx`): `./scripts/slicker-desktop.sh`. It opens the UI in
-your browser at http://localhost:52342.
-
-**Mac app (DMG):**
-
-```bash
-./scripts/slicker-dmg.sh
-```
-
-Produces `dist/Slicker-<version>-arm64.dmg` (about 115 MB, includes its own Node runtime). The app is
-ad-hoc signed, not notarized. Needs the Xcode command line tools (`xcode-select --install`): the build
-compiles the native window app from `desktop/static/slicker-mac/main.swift` with `swiftc`.
+The desktop app is distributed only as a DMG on the
+[Releases](https://github.com/yehiahd/slicker/releases) page.
 
 **Try it with the sample app:** `slicker-android/sample` uses every plugin. Open `slicker-android` in
 Android Studio and run **sample**, or from the command line:
@@ -916,9 +906,6 @@ See [TODO.md](TODO.md).
 
 ```
 slicker-android/          Android library (slicker, slicker-noop) and a sample app
-desktop/                  Desktop app: server, web UI, native Mac app (static/slicker-mac)
-desktop/plugins/public/   The desktop side of every plugin
-scripts/                  slicker-desktop.sh (run from source), slicker-dmg.sh (build the Mac app)
 SLICKER_NOTES.md          Protocol notes
 CHANGELOG.md              What changed in each version
 ```
