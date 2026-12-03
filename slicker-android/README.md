@@ -176,7 +176,6 @@ Slicker.start(
 | `CLEARTEXT communication to localhost not permitted` in logcat (seen on recent Android versions) | Your app's network security config blocks plain HTTP. Allow `localhost` in a **debug-only** config (`src/debug/res/xml/network_security_config.xml`) with `<domain includeSubdomains="false">localhost</domain>` and `cleartextTrafficPermitted="true"`. |
 | Two entries for the same phone in the desktop | Expected: one is the adb device, the other is the app connection (named by `deviceId`). Select the one that lists your app. |
 | Nothing happens in a release build | By design: the no-op artifact (or a non-debuggable app) disables everything. |
-| Desktop fails with `SlowBuffer` errors | You are on Node 22+. Use the script, which uses Node 20. |
 | Slicker window stays on "Starting Slicker…" | Check `~/Library/Logs/Slicker/server.log`. Another Slicker or Flipper may already be using port 52342; quit it and reopen Slicker. |
 | Network body missing | Bodies are captured up to 1 MB. One-shot/duplex request bodies (e.g. streaming uploads) are not read. |
 
