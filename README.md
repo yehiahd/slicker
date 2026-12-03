@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/slicker-logo.png" alt="Slicker logo" width="120"/>
+  <img src="assets/slicker-logo-animated.svg" alt="Slicker logo" width="120"/>
 </p>
 <h1 align="center">Slicker</h1>
 <p align="center">
