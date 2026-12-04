@@ -5,6 +5,7 @@ import android.app.Application
 import dev.slicker.core.ActivityTracker
 import dev.slicker.core.SlickerClient
 import dev.slicker.plugins.performance.PerformancePlugin
+import dev.slicker.plugins.mainthread.MainThreadPlugin
 import dev.slicker.plugins.startup.StartupPlugin
 import dev.slicker.plugins.environments.EnvironmentsPlugin
 import dev.slicker.plugins.storage.StoragePlugin
@@ -62,6 +63,7 @@ object Slicker {
             addPlugin(PreferencesPlugin(context, config.preferenceFiles))
             addPlugin(LayoutInspectorPlugin(context))
             addPlugin(PerformancePlugin(config.strictMode))
+            addPlugin(MainThreadPlugin(context.packageName))
             val startup = StartupPlugin(context).also(::addPlugin)
             val environments = EnvironmentsPlugin(context).also { environmentsPlugin = it }
             addPlugin(environments)

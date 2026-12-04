@@ -39,6 +39,7 @@ desktop app on your Mac, which shows these plugins, grouped the same way as in i
 | **Notifications** | Every notification the app shows or removes, push messages (FCM or others) with their data, the app's channels; send test pushes from saved templates and test notifications |
 | | **Diagnostics** |
 | **Performance** | Live FPS, janky frames, memory and CPU, plus slow frames, main-thread blocks and StrictMode violations with stack traces; record and export a session |
+| **Main Thread** | How busy the main thread is each second, which handlers and callbacks occupy it, messages that ran too long with their stack samples, and the methods the samples land in |
 | **Startup & ANRs** | Cold, warm and hot start times with a breakdown and a trend across launches, a one-click cold start, and why the app's previous runs ended (ANR with trace, crash, low memory, killed) |
 | **Crash Reporter** | Crashes of your app first, then the rest of the device, grouped, with the stack trace (read from logcat over adb) |
 | **LeakCanary** | Memory leaks found by [LeakCanary](https://square.github.io/leakcanary/), with the reference chain. Bundled, no setup |
@@ -105,14 +106,14 @@ In your app module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    debugImplementation("com.github.yehiahd.slicker:slicker:v0.2.0")
-    releaseImplementation("com.github.yehiahd.slicker:slicker-noop:v0.2.0")
+    debugImplementation("com.github.yehiahd.slicker:slicker:v0.3.0")
+    releaseImplementation("com.github.yehiahd.slicker:slicker-noop:v0.3.0")
 }
 ```
 
 `slicker` is the real library, and `slicker-noop` has the same API but does nothing, so release builds
 contain no inspector. If you have other build types (for example `staging`), give each one of the two,
-such as `"stagingImplementation"("com.github.yehiahd.slicker:slicker:v0.2.0")`.
+such as `"stagingImplementation"("com.github.yehiahd.slicker:slicker:v0.3.0")`.
 
 Check the [releases](https://github.com/yehiahd/slicker/releases) for a newer version tag.
 
@@ -716,6 +717,37 @@ Data is only collected while the plugin is open. To see a main-thread block in t
 an intent from **Deep Links** (activity `.MainActivity`, int extra `block_ms` = `1000`), or run
 `adb shell am start -n dev.slicker.sample/.MainActivity --ei block_ms 1000`.
 
+### Main Thread
+
+**Why:** know how busy the app's main thread is, what keeps it busy, and which line of your code to
+open. "The app feels sluggish but never quite freezes", "scrolling drops frames on this screen",
+"what is all this work after startup?": the plugin names the handlers and the code lines behind it.
+
+**How to add:** nothing. It only runs while the plugin is open.
+
+**How to use:** open **Main Thread** (Diagnostics). At the top, a chart shows how busy the main
+thread was each second, split by kind of work (frame, input, lifecycle, coroutine, app, other),
+with the current utilization and a warning when the thread is stuck in one message.
+
+Three lists, each kept short; click any row for its details:
+
+- **What occupies it:** every handler and callback that ran, by share of busy time.
+- **Hot methods:** the code lines the stack samples landed on most.
+- **Long messages:** each message that ran longer than the threshold (32 ms by default).
+
+The side panel starts with **Look here**: the file and line to open, with a copy button. Under it,
+**What it means** reads the numbers for you (how many frames it dropped, whether it was computing or
+waiting on disk, network, a lock or a binder call, and what kind of fix fits), then the numbers, the
+other lines in the samples and the **call path** from your code down to where the thread was.
+
+Turn on **Only my code** to hide work that never reaches your app's own code (Android and
+libraries). Change the long-message threshold and how often the stack is sampled from the toolbar;
+**Reset** clears the totals and **Export JSON** saves everything shown.
+
+To try it in the sample app, block the main thread with
+`adb shell am start -n dev.slicker.sample/.MainActivity --ei block_ms 1000`: the plugin points at
+`MainActivity.kt` and the line that sleeps.
+
 ### Startup & ANRs
 
 ![Startup & ANRs plugin](assets/screenshots/startup.png)
@@ -771,7 +803,7 @@ LeakCanary adds its own "Leaks" launcher icon and notifications on the device. I
 uses LeakCanary, keep it; Slicker picks it up. To turn leak detection off, exclude it:
 
 ```kotlin
-debugImplementation("com.github.yehiahd.slicker:slicker:v0.2.0") {
+debugImplementation("com.github.yehiahd.slicker:slicker:v0.3.0") {
     exclude(group = "com.squareup.leakcanary")
 }
 ```

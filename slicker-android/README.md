@@ -19,6 +19,7 @@ A lightweight replacement for the retired Flipper Android SDK. One desktop windo
 | **Battery & Background** | Doze, standby bucket, battery and background restriction, presets; run jobs now |
 | **Notifications** | Notifications, push messages (FCM), channels, test pushes and templates |
 | **Performance** | FPS, jank, memory, CPU, main-thread blocks, StrictMode; recordings |
+| **Main Thread** | Main-thread utilization, what occupies it (per handler/callback), long messages with stack samples, hot methods |
 | **Startup & ANRs** | Launch times, cold-start trend, one-click cold start, why the app last exited |
 | **Crash Reporter**, **Logs** | Crashes (your app first, grouped) and logcat (or only your app), read over adb |
 | **LeakCanary** | Memory leaks from the bundled LeakCanary |
@@ -64,12 +65,12 @@ App module `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    debugImplementation("com.github.yehiahd.slicker:slicker:v0.2.0")
-    releaseImplementation("com.github.yehiahd.slicker:slicker-noop:v0.2.0")
+    debugImplementation("com.github.yehiahd.slicker:slicker:v0.3.0")
+    releaseImplementation("com.github.yehiahd.slicker:slicker-noop:v0.3.0")
 }
 ```
 
-Use the latest release tag instead of `v0.2.0` when newer ones exist.
+Use the latest release tag instead of `v0.3.0` when newer ones exist.
 
 ### Option B: local build (mavenLocal)
 
@@ -86,8 +87,8 @@ Then add `mavenLocal()` to your repositories and depend on:
 
 ```kotlin
 dependencies {
-    debugImplementation("dev.slicker:slicker:0.2.0")
-    releaseImplementation("dev.slicker:slicker-noop:0.2.0")
+    debugImplementation("dev.slicker:slicker:0.3.0")
+    releaseImplementation("dev.slicker:slicker-noop:0.3.0")
 }
 ```
 
@@ -98,12 +99,12 @@ dependencies {
 ### 3.1 Dependencies
 
 Add the repository and dependencies from step 2 (JitPack or mavenLocal). The examples below use the
-local coordinates; with JitPack use `com.github.yehiahd.slicker:slicker:v0.2.0` instead.
+local coordinates; with JitPack use `com.github.yehiahd.slicker:slicker:v0.3.0` instead.
 
 Using other build types or flavors (e.g. `staging`)? Every variant needs exactly one of the two:
 
 ```kotlin
-"stagingImplementation"("dev.slicker:slicker:0.2.0")
+"stagingImplementation"("dev.slicker:slicker:0.3.0")
 ```
 
 The real artifact also does nothing on its own when the app is not debuggable, so using it in a
@@ -190,8 +191,8 @@ Slicker.start(
 JitPack builds the library from `jitpack.yml` at the repo root (JDK 17, `slicker-android` only).
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 Then open `https://jitpack.io/#yehiahd/slicker`, pick the tag and press **Get it** (the first

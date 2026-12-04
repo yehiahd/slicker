@@ -10,10 +10,12 @@ import android.os.Looper
 import android.os.StrictMode
 import android.os.SystemClock
 import android.util.Log
+import android.util.Printer
 import android.view.FrameMetrics
 import android.view.Window
 import dev.slicker.core.ActivityCallbacks
 import dev.slicker.core.ActivityTracker
+import dev.slicker.core.MainLooperMonitor
 import dev.slicker.core.SlickerConnection
 import dev.slicker.core.SlickerPlugin
 import org.json.JSONObject
@@ -67,16 +69,7 @@ class PerformancePlugin(private val strictMode: Boolean) : SlickerPlugin {
         worker = Handler(t.looper)
         main.post {
             ActivityTracker.current?.let { observeFrames(it.window) }
-            Looper.getMainLooper().setMessageLogging { line ->
-                if (line.startsWith(">>>>>")) {
-                    messageStart = SystemClock.uptimeMillis()
-                    capturedStack = null
-                } else if (line.startsWith("<<<<<")) {
-                    val duration = SystemClock.uptimeMillis() - messageStart
-                    messageStart = 0
-                    if (duration >= BLOCK_MS) reportBlock(duration, capturedStack)
-                }
-            }
+            MainLooperMonitor.add(looperPrinter)
         }
         worker?.post(sampler)
         worker?.post(watchdog)
@@ -85,12 +78,23 @@ class PerformancePlugin(private val strictMode: Boolean) : SlickerPlugin {
     override fun onDisconnect() {
         connection = null
         main.post {
-            Looper.getMainLooper().setMessageLogging(null)
+            MainLooperMonitor.remove(looperPrinter)
             stopFrames()
         }
         thread?.quitSafely()
         thread = null
         worker = null
+    }
+
+    private val looperPrinter = Printer { line ->
+        if (line.startsWith(">>>>>")) {
+            messageStart = SystemClock.uptimeMillis()
+            capturedStack = null
+        } else if (line.startsWith("<<<<<")) {
+            val duration = SystemClock.uptimeMillis() - messageStart
+            messageStart = 0
+            if (duration >= BLOCK_MS) reportBlock(duration, capturedStack)
+        }
     }
 
     private val sampler = object : Runnable {

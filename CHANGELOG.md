@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+### New plugin
+- **Main Thread:** how busy the main thread is each second, what occupies it (per handler and
+  callback), long messages, and the code lines the stack samples land on. Click any row for a side
+  panel that names the file and line to open, says how many frames it dropped and whether the
+  thread was computing or waiting, and shows the call path from your code. **Only my code** hides
+  Android and library work.
+
+### Android library
+- The main Looper's message logging is shared between plugins, so Performance and Main Thread can
+  run together.
+
 ## 0.2.0
 
 ### New plugins
